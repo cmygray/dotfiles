@@ -31,10 +31,10 @@ description: 다른 세션(옆 Rex 팬의 새 Claude 세션. 모델은 인자나
 
 ## 세션 띄우기
 
-`REX_SESSION`이 있을 때 현재 팬 오른쪽에 띄웁니다. 대상 모델과 effort는 handoff 문서 첫 줄과 같게 합니다.
+`REX_BLOCK`이 있을 때(Rex 터미널 안) 현재 팬 오른쪽에 띄웁니다. 대상 모델과 effort는 handoff 문서 첫 줄과 같게 합니다.
 
 ```bash
-rex split -s "$REX_SESSION" -b "$REX_BLOCK" --split=right \
+rex split -b "$REX_BLOCK" --split=right \
   -c <작업 폴더> --label <주제> --json -- \
   claude --model <모델 ID> --effort <effort> \
   --settings ~/dotfiles/claude/skills/handoff/scripts/session-settings.json \
@@ -43,8 +43,8 @@ rex split -s "$REX_SESSION" -b "$REX_BLOCK" --split=right \
 ```
 
 - **`--settings`는 빼지 않습니다.** 이 설정이 작업 세션이 자기와 같은 비싼 모델로 서브에이전트를 띄우는 것을 막습니다(아래 「서브에이전트 모델 고정」).
-- 띄운 뒤 `rex capture -s "$REX_SESSION" -b <block> --trim | tail -15`로 시작했는지만 확인합니다. 그 뒤로는 지켜보지 않습니다.
-- `REX_SESSION`이 없으면 위 한 줄 프롬프트를 원에게 주고, 원이 직접 세션을 엽니다.
+- 띄운 뒤 `rex capture -b <block> --trim | tail -15`로 시작했는지만 확인합니다. 그 뒤로는 지켜보지 않습니다.
+- `REX_BLOCK`이 없으면 위 한 줄 프롬프트를 원에게 주고, 원이 직접 세션을 엽니다.
 - 같은 대화 맥락이 꼭 필요하면 `claude --resume <id> --fork-session`을 쓸 수 있습니다. 하지만 기본은 새 세션입니다. 넘길 맥락은 handoff 문서에 씁니다.
 
 ## 서브에이전트 모델 고정
