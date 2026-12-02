@@ -76,6 +76,16 @@
             "command": "python3 \"$HOME/dotfiles/claude/hooks/notion-local-path-gate.py\""
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/dotfiles/agent-common/comment-guard/comment_guard.py\" cc-pre",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "SessionStart": [
@@ -95,6 +105,18 @@
             "type": "command",
             "command": "/bin/sh -c 'rex __internal session-start --agent claude 2>/dev/null || true'",
             "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/dotfiles/agent-common/comment-guard/comment_guard.py\" cc-post",
+            "timeout": 10
           }
         ]
       }
