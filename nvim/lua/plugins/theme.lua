@@ -1,21 +1,30 @@
+-- macOS 화면 모드(라이트/다크)를 따라 onenord / onenord-light를 쓴다.
+local function apply(mode)
+	vim.o.background = mode
+	vim.cmd("colorscheme onenord")
+	if vim.fn.exists("*lightline#init") == 1 then
+		vim.fn["lightline#init"]()
+		vim.fn["lightline#colorscheme"]()
+		vim.fn["lightline#update"]()
+	end
+end
+
 return {
 	{
-		"arcticicestudio/nord-vim",
+		"rmehri01/onenord.nvim",
 		priority = 1000,
 		config = function()
-			-- nord-vim은 `hi clear` 뒤에야 background=dark를 켭니다. 그 순간 background가
-			-- light면(터미널 배경 감지 등) nord가 정의하지 않는 @variable 계열이 nvim 기본
-			-- light 팔레트(NvimDarkGrey2)로 남아 파라미터·지역 변수가 검게 보입니다.
-			vim.api.nvim_create_autocmd("ColorScheme", {
-				pattern = "nord",
-				callback = function()
-					vim.api.nvim_set_hl(0, "@variable", { link = "Identifier" })
-					vim.api.nvim_set_hl(0, "@variable.parameter", { link = "Identifier" })
-				end,
-			})
-			vim.o.background = "dark"
-			vim.cmd("colorscheme nord")
+			require("onenord").setup({})
+			apply(vim.o.background == "light" and "light" or "dark")
 		end,
+	},
+	{
+		"f-person/auto-dark-mode.nvim",
+		opts = {
+			update_interval = 2000,
+			set_dark_mode = function() apply("dark") end,
+			set_light_mode = function() apply("light") end,
+		},
 	},
 	{
 		"kyazdani42/nvim-web-devicons",
@@ -27,10 +36,10 @@ return {
 			vim.opt.laststatus = 2
 			vim.opt.showmode = false
 
+			-- lightline의 one 테마는 background(light/dark)를 따라 색을 바꾼다.
 			vim.g.lightline = {
-				colorscheme = "nord",
+				colorscheme = "one",
 			}
 		end,
 	},
 }
-
