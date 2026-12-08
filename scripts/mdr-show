@@ -1,0 +1,37 @@
+#!/usr/bin/env zsh
+# 사용: mdr-show FILE...
+# 문서를 지금 보고 있는 기기의 mdr 앱에 엽니다.
+# - mdr CLI가 바로 열기로 정하면(이 Mac의 Rex 앱만 이 세션을 봄, 또는 이 Mac 입력이 5분 안) 이 Mac에 엽니다.
+# - 링크로 정하면, 이 Rex 세션을 보고 있는 다른 기기의 Rex 앱마다 client.url.open으로 그 링크를 엽니다.
+#   링크를 받은 기기의 mdr 앱이 Tailscale로 이 기기의 mdr 서버에서 문서를 읽습니다.
+# - mdr CLI가 없으면 open -b kim.two.mdr로 이 Mac에 엽니다.
+# Claude의 Bash처럼 REX_SESSION이 비어 있는 셸에서도 쓰도록, 세션은 rex whoami로 찾습니다.
+setopt pipe_fail
+(( $# )) || { print -u2 "사용: mdr-show FILE..."; exit 2 }
+
+if ! command -v mdr >/dev/null; then
+  for f in "$@"; do open -b kim.two.mdr "$f"; done
+  exit
+fi
+
+sid=${REX_SESSION:-$(rex whoami --json 2>/dev/null | jq -r '.session_id // empty')}
+out=$(REX_SESSION=$sid mdr --url "$@") || { print -r -- "$out"; exit 1 }
+links=(${(f)"$(print -r -- "$out" | grep -E '^mdr://')"})
+(( ${#links} )) || exit 0   # mdr이 이 Mac에 바로 열었음
+
+clients=(${(f)"$(rex client ls --json 2>/dev/null | jq -r --arg s "$sid" '
+  .clients[] | select(.info.kind=="app" and .connection_state=="connected"
+    and .principal.transport!="unix" and ((.session_ids // []) | index($s)))
+  | .client_id')"})
+if (( ! ${#clients} )); then
+  print -r -- "이 세션을 보는 다른 기기가 없어 링크만 출력합니다:"; print -r -- "$out"; exit 0
+fi
+ok=0
+for c in $clients; do
+  name=$(rex client inspect $c --json 2>/dev/null | jq -r '.client.info.label // .client.client_id')
+  good=1
+  for l in $links; do rex -C $c do client.url.open url="$l" --timeout 10s >/dev/null 2>&1 || good=0; done
+  if (( good )); then ok=1; print -r -- "열었습니다: $name"
+  else print -u2 -r -- "열지 못함: $name (그 기기 Rex 앱의 설정 > General > Remote Control이 꺼져 있을 수 있음)"; fi
+done
+(( ok )) || { print -r -- "링크:"; print -r -- "$out"; exit 1 }
