@@ -23,7 +23,7 @@
                         ]
                     },
                     {
-                        "description": "입력소스: 우⌥ 누르는 순간 한/영 토글 (macOS Caps Lock 전환 경로, 우⌥ 수식키 기능 없음)",
+                        "description": "입력소스: 우⌥ 누르는 순간 한/영 토글 (caps_lock을 100ms 눌렀다 뗌, 우⌥ 수식키 기능 없음)",
                         "manipulators": [
                             {
                                 "type": "basic",
@@ -31,7 +31,7 @@
                                     "key_code": "right_option",
                                     "modifiers": { "optional": ["any"] }
                                 },
-                                "to": [{ "key_code": "caps_lock" }, { "key_code": "vk_none" }]
+                                "to": [{ "key_code": "caps_lock", "hold_down_milliseconds": 100 }]
                             }
                         ]
                     }
