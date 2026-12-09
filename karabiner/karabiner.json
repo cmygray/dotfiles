@@ -23,39 +23,15 @@
                         ]
                     },
                     {
-                        "description": "입력소스: 좌⌥ 탭=영문, 우⌥ 탭=한글 (macOS Caps Lock 전환 경로)",
+                        "description": "입력소스: 우⌥ 누르는 순간 한/영 토글 (macOS Caps Lock 전환 경로, 우⌥ 수식키 기능 없음)",
                         "manipulators": [
-                            {
-                                "type": "basic",
-                                "from": {
-                                    "key_code": "left_option",
-                                    "modifiers": { "optional": ["any"] }
-                                },
-                                "to": [{ "key_code": "left_option" }],
-                                "to_if_alone": [{ "key_code": "caps_lock" }],
-                                "conditions": [
-                                    {
-                                        "type": "input_source_if",
-                                        "input_sources": [{ "language": "^ko$" }]
-                                    }
-                                ],
-                                "parameters": { "basic.to_if_alone_timeout_milliseconds": 300 }
-                            },
                             {
                                 "type": "basic",
                                 "from": {
                                     "key_code": "right_option",
                                     "modifiers": { "optional": ["any"] }
                                 },
-                                "to": [{ "key_code": "right_option" }],
-                                "to_if_alone": [{ "key_code": "caps_lock" }],
-                                "conditions": [
-                                    {
-                                        "type": "input_source_unless",
-                                        "input_sources": [{ "language": "^ko$" }]
-                                    }
-                                ],
-                                "parameters": { "basic.to_if_alone_timeout_milliseconds": 300 }
+                                "to": [{ "key_code": "caps_lock" }, { "key_code": "vk_none" }]
                             }
                         ]
                     }
