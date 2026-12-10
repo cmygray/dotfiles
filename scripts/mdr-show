@@ -10,6 +10,7 @@ while [[ $1 == --to ]]; do to=$2; shift 2; done
 (( $# )) || { print -u2 "사용: mdr-show [--to <기기>] FILE..."; exit 2 }
 # 노션 훅과 같은 슬롭 기준(원 지시 2026-12-10). 걸리면 열지 않고 까닭을 돌려준다
 ${0:A:h}/slop-check "$@" >&2 || { print -u2 "mdr-show: 위 문서를 고친 뒤 다시 여십시오(인용은 큰따옴표, 파일은 무엇인지 말로)"; exit 3 }
+${0:A:h}/vocab-check "$@" | sed "s/^/어휘: /" >&2   # 온톨로지에서 쓰지 않기로 한 말. 알리기만 한다
 dev=${to:-$(~/src/research/writing-orch/workday.sh device 2>/dev/null)}; dev=${dev:-work}
 me=$(rex whoami --json 2>/dev/null | jq -r '.tailscale.dns_name // ""' | cut -d. -f1)
 if [[ $dev == work || $dev == local || $dev == ${me#rex-} ]] || ! command -v mdr >/dev/null; then

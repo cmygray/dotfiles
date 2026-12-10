@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""도메인 온톨로지(~/src/ontology)의 어휘를 쓰도록 권한다. 막지 않고 알리기만 한다(원 지시 2026-12-10: 그 어휘를 선호).
+
+  vocab-check FILE...     쓰지 않기로 한 말(skos:hiddenLabel)이 있으면 줄마다 권하는 말(prefLabel)을 알림
+  vocab-check --glossary  권하는 말 · 함께 쓰는 말(altLabel) · 쓰지 않는 말 표(글 쓰기 전에 보는 용)
+
+한 글자 말(칸, 창, 일)은 흔한 말과 겹쳐서, 따옴표로 묶은 이름 바로 뒤에 올 때만 잡는다. 예: '글의 주제' 칸
+"""
+import glob, os, re, sys
+
+ROOT = os.path.expanduser("~/src/ontology")
+FILES = sorted(glob.glob(f"{ROOT}/contexts/*.ttl") + glob.glob(f"{ROOT}/drafts/*.ttl"))
+
+
+def ko(s):
+    return re.findall(r'"([^"]+)"@ko', s or "")
+
+
+def lexicon():
+    rows = []
+    for f in FILES:
+        for blk in re.split(r"\.\s*\n(?=\S)", open(f, encoding="utf-8").read()):
+            pref = re.search(r"skos:prefLabel\s+([^;]+);", blk)
+            if not pref or not ko(pref.group(1)):
+                continue
+            alt = re.search(r"skos:altLabel\s+([^;]+?)\s*[;.]\s*$", blk, re.M)
+            hid = re.search(r"skos:hiddenLabel\s+([^;]+?)\s*[;.]\s*$", blk, re.M)
+            rows.append((ko(pref.group(1))[0], ko(alt and alt.group(1)), ko(hid and hid.group(1)), os.path.basename(f)))
+    return rows
+
+
+def pattern(word):
+    if len(word) == 1:
+        return re.compile(r"[\"'”」]\s*" + re.escape(word) + r"(?![가-힣])|[\"'”」]\s*" + re.escape(word) + r"(?=[을를이가은는에의도과와로])")
+    return re.compile(r"(?<![가-힣])" + re.escape(word))
+
+
+def check(paths):
+    rules = [(h, p, pattern(h)) for p, _, hs, _ in lexicon() for h in hs]
+    rules.sort(key=lambda r: -len(r[0]))  # 긴 말부터(계획 검토 창 → 창)
+    for path in paths:
+        in_code = False
+        for n, line in enumerate(open(path, encoding="utf-8"), 1):
+            if line.lstrip().startswith("```"):
+                in_code = not in_code
+            if in_code:
+                continue
+            seen = set()
+            for hid, pref, rx in rules:
+                if rx.search(line) and not any(hid in s for s in seen):
+                    seen.add(hid)
+                    print(f"{os.path.basename(path)}:{n}: '{hid}' 대신 '{pref}'")
+
+
+def glossary():
+    print("| 권하는 말 | 함께 쓰는 말 | 쓰지 않는 말 |\n|---|---|---|")
+    for p, alts, hs, _ in lexicon():
+        if alts or hs:
+            print(f"| {p} | {', '.join(alts)} | {', '.join(hs)} |")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--glossary"]:
+        glossary()
+    else:
+        check(sys.argv[1:])
