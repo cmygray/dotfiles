@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""사용: slop-check FILE...   슬롭이 있으면 파일마다 까닭을 찍고 exit 1. 규칙은 claude/hooks/slop_rules.py."""
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "claude", "hooks"))
+import slop_rules
+
+bad = 0
+for f in sys.argv[1:]:
+    r = slop_rules.reasons([open(f, encoding="utf-8").read()])
+    if r:
+        bad = 1
+        print(f"{os.path.basename(f)}: " + "; ".join(r))
+sys.exit(bad)

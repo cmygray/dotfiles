@@ -15,13 +15,11 @@
 # stdout: 막을 때만 PreToolUse permissionDecision deny JSON
 
 import json
-import re
+import os
 import sys
 
-ABS = re.compile(r"(?<![\w:/])(?:/Users/|~/|/var/folders/|/private/tmp/|/tmp/|/home/)[^\s`)\]\"'<>]*")
-TICK = re.compile(r"`([^`\n]+)`")
-EXT = re.compile(r"\.(md|py|mjs|js|ts|tsx|json|jsonl|html|csv|tsv|yaml|yml|sh|txt|sql|ipynb|zip|pdf)$", re.I)
-
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import slop_rules  # noqa: E402  규칙은 노션 훅·decide.py·mdr-show가 함께 쓴다
 
 # old_str는 페이지에 이미 있는 글(지울 대상)이라 검사하지 않는다. 낫표나 경로를 지우는 편집이 막히지 않게 하려는 것이다.
 SKIP_KEYS = {"old_str"}
@@ -40,28 +38,12 @@ def strings(x):
             yield from strings(v)
 
 
-def looks_like_path(s):
-    s = s.strip()
-    if "://" in s or " " in s:
-        return False
-    if s.startswith(("/", "~/", "./", "../")):
-        return True
-    if "/" in s and re.search(r"[A-Za-z0-9_-]/[A-Za-z0-9_.-]", s):
-        return True
-    return bool(EXT.search(s))
-
-
 def main():
     try:
         data = json.load(sys.stdin)
     except Exception:
         return
-    hits = []
-    for s in strings(data.get("tool_input", {})):
-        hits += ABS.findall(s)
-        hits += [m for m in TICK.findall(s) if looks_like_path(m)]
-    hits = list(dict.fromkeys(h.strip() for h in hits))
-    brackets = any(("「" in s or "」" in s) for s in strings(data.get("tool_input", {})))
+    hits, brackets, _ = slop_rules.find(list(strings(data.get("tool_input", {}))))
     if not hits and not brackets:
         return
     if not hits:
