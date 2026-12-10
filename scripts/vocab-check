@@ -29,7 +29,24 @@ def lexicon():
     return rows
 
 
-def pattern(word):
+COINED = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "claude", "hooks", "coined-words.tsv")
+
+
+def coined():
+    """원이 슬롭으로 지적한 지어 쓴 말(온톨로지 밖)."""
+    if not os.path.exists(COINED):
+        return []
+    rows = []
+    for line in open(COINED, encoding="utf-8"):
+        if line.strip() and not line.startswith("#"):
+            hid, pref = line.rstrip("\n").split("\t")
+            rows.append((pref, [], [hid], "coined-words.tsv"))
+    return rows
+
+
+def pattern(word, loose=False):
+    if len(word) == 1 and loose:  # 지어 쓴 한 글자 말: 낱말로 쓰인 곳은 모두(겹치다처럼 붙은 말은 빼고)
+        return re.compile(r"(?<![가-힣])" + re.escape(word) + r"(?=[을를이가은는에의도과와로]|(?![가-힣]))")
     if len(word) == 1:
         return re.compile(r"[\"'”」]\s*" + re.escape(word) + r"(?![가-힣])|[\"'”」]\s*" + re.escape(word) + r"(?=[을를이가은는에의도과와로])")
     return re.compile(r"(?<![가-힣])" + re.escape(word))
@@ -37,6 +54,7 @@ def pattern(word):
 
 def check(paths):
     rules = [(h, p, pattern(h)) for p, _, hs, _ in lexicon() for h in hs]
+    rules += [(h, p, pattern(h, loose=True)) for p, _, hs, _ in coined() for h in hs]
     rules.sort(key=lambda r: -len(r[0]))  # 긴 말부터(계획 검토 창 → 창)
     for path in paths:
         in_code = False
