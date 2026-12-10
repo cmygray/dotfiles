@@ -1,58 +1,32 @@
 #!/usr/bin/env zsh
-# 사용: mdr-show FILE...
-# 문서를 지금 보고 있는 기기의 mdr 앱에 엽니다.
-# - mdr CLI가 바로 열기로 정하면(이 Mac의 Rex 앱만 이 세션을 봄, 또는 이 Mac 입력이 5분 안) 이 Mac에 엽니다.
-# - 링크로 정하면, 이 Rex 세션을 보고 있는 다른 기기의 Rex 앱마다 client.url.open으로 그 링크를 엽니다.
-#   링크를 받은 기기의 mdr 앱이 Tailscale로 이 기기의 mdr 서버에서 문서를 읽습니다.
-# - mdr CLI가 없으면 open -b kim.two.mdr로 이 Mac에 엽니다.
-# Claude의 Bash처럼 REX_SESSION이 비어 있는 셸에서도 쓰도록, 세션은 rex whoami로 찾습니다.
+# 사용: mdr-show [--to <기기>] FILE...
+# 문서를 기기 하나의 mdr 앱에 엽니다(원 결정 2026-12-10). 붙어 있는 기기 모두에 열지 않습니다.
+# 기기: --to가 먼저, 없으면 오늘의 근무(~/src/research/writing-orch/workday.sh device), 없거나 끝났으면 work.
+#   work = 이 Mac | Rex 호스트 이름(home → rex-home) | Tailscale 노드 이름(laptop 등)
+# 다른 기기에는 mdr 서버 링크를 만들어, 그 기기 셸의 open(Rex 호스트) 또는 Rex 앱의 링크 열기로 엽니다.
 setopt pipe_fail
-(( $# )) || { print -u2 "사용: mdr-show FILE..."; exit 2 }
-
-if ! command -v mdr >/dev/null; then
+to=
+while [[ $1 == --to ]]; do to=$2; shift 2; done
+(( $# )) || { print -u2 "사용: mdr-show [--to <기기>] FILE..."; exit 2 }
+dev=${to:-$(~/src/research/writing-orch/workday.sh device 2>/dev/null)}; dev=${dev:-work}
+me=$(rex whoami --json 2>/dev/null | jq -r '.tailscale.dns_name // ""' | cut -d. -f1)
+if [[ $dev == work || $dev == local || $dev == ${me#rex-} ]] || ! command -v mdr >/dev/null; then
   for f in "$@"; do open -b kim.two.mdr "$f"; done
-  osascript -e 'tell application id "kim.two.mdr" to activate' >/dev/null 2>&1
-  exit
+  print -r -- "열었습니다: work(이 Mac)"; exit 0
 fi
-
-sid=${REX_SESSION:-$(rex whoami --json 2>/dev/null | jq -r '.session_id // empty')}
-out=$(REX_SESSION=$sid mdr --url "$@") || { print -r -- "$out"; exit 1 }
+out=$(mdr --link --url "$@") || { print -r -- "$out"; exit 1 }
 links=(${(f)"$(print -r -- "$out" | grep -E '^mdr://')"})
-(( ${#links} )) || exit 0   # mdr이 이 Mac에 바로 열었음
-
-clients=(${(f)"$(rex client ls --json 2>/dev/null | jq -r --arg s "$sid" '
-  .clients[] | select(.info.kind=="app" and .connection_state=="connected"
-    and .principal.transport!="unix" and ((.session_ids // []) | index($s)))
-  | .client_id')"})
-if (( ! ${#clients} )); then
-  print -r -- "이 세션을 보는 다른 기기가 없어 링크만 출력합니다:"; print -r -- "$out"; exit 0
-fi
-# 그 기기의 Rex 앱(label)이 자기 서버에 unix로 붙어 있는 Rex 호스트를 찾는다.
-# client.url.open은 mdr:// 링크에 성공을 돌려주고도 열지 않으므로(2026-12-10 확인),
-# 찾으면 그 호스트 셸에서 open을 실행하고, 못 찾을 때만 client.url.open을 쓴다.
-host_of() {
-  local h
-  for h in ${(f)"$(rex hosts --json 2>/dev/null | jq -r '.hosts[].host.label')"}; do
-    rex -S $h client ls --json 2>/dev/null | jq -e --arg n "$1" \
-      'any(.clients[]; .info.kind=="app" and .principal.transport=="unix" and .info.label==$n)' >/dev/null \
-      && { print -r -- $h; return }
-  done
-}
-open_on_host() {  # 호스트의 첫 세션에 잠깐 블록을 열어 open을 실행한다. 끝나면 블록은 닫힌다
-  local s=$(rex -S $1 ls --json 2>/dev/null | jq -r '.sessions[0].session_id // empty')
-  [[ -n $s ]] || return 1
-  rex -S $1 run -s $s --focus=false --wait --shell=none -- /usr/bin/open "$2" >/dev/null 2>&1
-}
-ok=0
-for c in $clients; do
-  name=$(rex client inspect $c --json 2>/dev/null | jq -r '.client.info.label // .client.client_id')
-  host=$(host_of "$name")
-  good=1
-  for l in $links; do
-    if [[ -n $host ]]; then open_on_host $host "$l" || good=0
-    else rex -C $c do client.url.open url="$l" --timeout 10s >/dev/null 2>&1 || good=0; fi
-  done
-  if (( good )); then ok=1; print -r -- "열었습니다: $name"
-  else print -u2 -r -- "열지 못함: $name (그 기기 Rex 앱의 설정 > General > Remote Control이 꺼져 있을 수 있음)"; fi
+for h in $dev rex-$dev; do
+  if rex hosts --json 2>/dev/null | jq -e --arg h $h 'any(.hosts[]; .host.label==$h)' >/dev/null; then
+    s=$(rex -S $h ls --json 2>/dev/null | jq -r '.sessions[0].session_id // empty')
+    for l in $links; do rex -S $h run -s $s --focus=false --wait --shell=none -- /usr/bin/open "$l" >/dev/null 2>&1; done \
+      && { print -r -- "열었습니다: $dev"; exit 0 }
+    print -u2 -r -- "열지 못함: $dev"; print -r -- "$out"; exit 1
+  fi
 done
-(( ok )) || { print -r -- "링크:"; print -r -- "$out"; exit 1 }
+c=$(rex client ls --json 2>/dev/null | jq -r --arg n $dev '[.clients[] | select(.info.kind=="app" and .principal.node==$n)][-1].client_id // empty')
+if [[ -n $c ]]; then
+  for l in $links; do rex -C $c do client.url.open url="$l" --timeout 10s >/dev/null 2>&1; done \
+    && { print -r -- "열었습니다: $dev"; exit 0 }
+fi
+print -u2 -r -- "열지 못함: $dev(연결된 기기를 찾지 못함)"; print -r -- "$out"; exit 1
