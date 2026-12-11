@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: 다른 세션(옆 Rex 팬의 새 Claude 세션. 모델은 인자나 첫 질문으로 정함)에 일을 넘기는 handoff 문서를 쓰고, 그 세션이 돌려준 handoff-back 문서를 읽어 다음 결정으로 잇는다. "핸드오프", "handoff", "handoff back", "옆 팬에서 fable로", "다른 세션에 넘겨", "핸드오프 프롬프트 써 줘", "handoff-back 읽어 줘" 요청에 사용.
+description: 다른 세션(일이 속한 Rex 세션의 새 탭에 띄운 새 Claude 세션. 모델은 인자나 첫 질문으로 정함)에 일을 넘기는 handoff 문서를 쓰고, 그 세션이 돌려준 handoff-back 문서를 읽어 다음 결정으로 잇는다. "핸드오프", "handoff", "handoff back", "옆 팬에서 fable로", "다른 세션에 넘겨", "핸드오프 프롬프트 써 줘", "handoff-back 읽어 줘" 요청에 사용.
 ---
 
 # handoff — 다른 세션에 일을 넘기고 돌려받기
@@ -12,8 +12,20 @@ description: 다른 세션(옆 Rex 팬의 새 Claude 세션. 모델은 인자나
 1. **넘길 일인지 가른다.** 메인 세션에서 몇 번의 도구 호출로 끝나는 일은 넘기지 않습니다. 넘기는 경우는 맥락을 많이 쓰는 조사·구현·실험, 다른 모델이나 effort가 맞는 일, 메인과 나란히 돌릴 일입니다.
 2. **결정할 것을 먼저 닫는다.** 넘기기 전에 원이 정해야 할 전제(범위, 비용 상한, 건드리면 안 되는 것)가 있으면 이분법으로 묻고 합의합니다. 합의한 것은 「바뀌지 않는 전제」에 적습니다. 작업 세션의 모델과 effort도 여기서 정합니다(아래 「모델과 effort 정하기」).
 3. **`handoff-<주제>.md`를 쓴다.** 템플릿은 [references/handoff-template.md](references/handoff-template.md)입니다. 공통 절(토큰·비용 예산, 서브에이전트 정책, 끝까지 하기, 글쓰기 방식)은 템플릿 문구를 기본으로 두고 일에 맞게 고칩니다. 쓰기 전에 그 모델의 프롬프팅 가이드(기본 [references/prompting-guide-fable.md](references/prompting-guide-fable.md))를 읽습니다.
-4. **옆 팬에서 새 세션을 띄운다.** 아래 「세션 띄우기」를 따릅니다. 넘기는 말은 한 줄입니다.
+4. **새 탭에서 새 세션을 띄운다.** 아래 「세션 띄우기」를 따릅니다. 넘기는 말은 한 줄입니다.
 5. **돌려받는다.** 작업 세션은 `handoff-back-<주제>.md`를 남깁니다(템플릿: [references/handoff-back-template.md](references/handoff-back-template.md)). 원이 「돌아왔다」고 하거나 파일이 생기면 읽고, 결론과 「원이 지금 정해야 할 것」을 원에게 짧게 전합니다. 결정을 받으면 다음 handoff를 씁니다.
+
+## 배송할 코드면 handoff가 아니라 ship으로 (2026-12-09 원 결정)
+
+맡길 때 결과물이 무엇인지로 길을 정합니다. 중간에 갈아타지 않습니다.
+
+- **결과물이 배송할 코드(PR → merge → stag)인 일:** 작업 세션이 처음부터 `/ship <이슈·태스크 URL>`로 0단계(preflight)부터 진행합니다. ship의 1단계가 이슈·태스크 본문에서 인수 기준(AC)을 뽑고, 4단계 로컬 검증과 5단계 리포트가 PR 본문과 8단계 stag 검증의 근거가 되기 때문입니다. PR부터 ship으로 넘기면 이 근거가 없는 PR이 됩니다.
+  - 요구사항은 handoff 문서가 아니라 GitHub 이슈나 Notion 태스크에 씁니다.
+  - **PR을 열기 전에 원이 직접 확인합니다(2026-12-09 원 결정).** ship 5단계(report)를 마치면 작업 세션은 6단계(pr)로 가지 않고 멈춥니다. 「확인: PR을 열기 전에 로컬에서 직접 확인해 주십시오」 절을 쓰고, 거기에 검증 리포트 파일 경로, 떠 있는 로컬 앱 주소(runner가 띄운 것, 끄지 않고 둠), 원이 눌러 볼 AC 목록(무엇을 하면 무엇이 보여야 하는지)을 적습니다. 오케스트레이터가 이것을 결정 노트로 올리고 리포트를 mdr로, 로컬 앱을 브라우저로 엽니다. 원이 「확인」하면 그 세션에 전해 6단계로 갑니다. 원이 문제를 말하면 그 말을 그대로 전해 2단계(implement)로 돌아갑니다.
+  - **merge는 작업 세션이 하지 않고 결정 노트로 올립니다(2026-12-09 원 결정).** ship 7단계에서 checks가 통과하면, 작업 세션은 merge하지 않고 「PR #N을 머지할까요」를 결정 절로 써서 멈춥니다. 오케스트레이터가 결정 노트로 원에게 묻고, 답을 받으면 그 세션에 전해 merge와 8·9단계를 이어 갑니다. ship의 no-merge 정책 절과 같은 방식입니다.
+  - handoff 문서를 쓴다면 ship이 모르는 맥락만 담는 보조 문서입니다(원의 결정, 건드리지 말 것, 예산). 세션에 넘기는 한 줄은 「`handoff-<주제>.md`를 읽고 `/ship <URL>`을 실행해 주세요」입니다.
+- **결과물이 문서인 일(조사·실험·판정·설계):** 이 스킬의 흐름대로 handoff로 맡깁니다.
+- **조사로 시작해 구현으로 이어지는 일:** 조사가 끝나 고칠 것이 정해지면 그때 이슈·태스크를 만들고, 새 작업 세션에서 ship을 0단계부터 겁니다. 갈아타는 지점은 PR이 아니라 「구현할 것이 정해진 때」입니다.
 
 ## 파일 이름 규칙
 
@@ -31,10 +43,10 @@ description: 다른 세션(옆 Rex 팬의 새 Claude 세션. 모델은 인자나
 
 ## 세션 띄우기
 
-`REX_BLOCK`이 있을 때(Rex 터미널 안) 현재 팬 오른쪽에 띄웁니다. 대상 모델과 effort는 handoff 문서 첫 줄과 같게 합니다.
+`REX_BLOCK`이 있을 때(Rex 터미널 안) **그 일이 속한 Rex 세션의 새 탭**으로 띄웁니다. 지금 팬을 나누지 않습니다(원 지시 2026-12-11: orchestration 탭이 분할되는 것을 원하지 않음). 세션은 `rex ls`의 이름에서 일과 맞는 것을 고릅니다(예: 국어 글쓰기 AI는 `ai-writing`). 맞는 세션이 없으면 지금 세션의 새 탭으로 띄웁니다. 대상 모델과 effort는 handoff 문서 첫 줄과 같게 합니다.
 
 ```bash
-rex split -b "$REX_BLOCK" --split=right \
+rex run -s <Rex 세션> --focus=false \
   -c <작업 폴더> --label <주제> --json -- \
   claude --model <모델 ID> --effort <effort> \
   --settings ~/dotfiles/claude/skills/handoff/scripts/session-settings.json \
@@ -42,8 +54,9 @@ rex split -b "$REX_BLOCK" --split=right \
   | jq -r '.block_ids[0]'
 ```
 
+- `--label`은 블록 이름만 정하고 탭 이름은 "Window …"로 남습니다. 띄운 뒤 `rex window ls -s <Rex 세션>`에서 새 탭 id를 찾아 `rex window rename -s <Rex 세션> <탭 id> <주제>`로 이름을 붙입니다.
 - **`--settings`는 빼지 않습니다.** 이 설정이 작업 세션이 자기와 같은 비싼 모델로 서브에이전트를 띄우는 것을 막습니다(아래 「서브에이전트 모델 고정」).
-- 띄운 뒤 `rex capture -b <block> --trim | tail -15`로 시작했는지만 확인합니다. 그 뒤로는 지켜보지 않습니다.
+- 띄운 뒤 `rex capture -s <Rex 세션> -b <block> --trim | tail -15`로 시작했는지만 확인합니다. 그 뒤로는 지켜보지 않습니다.
 - `REX_BLOCK`이 없으면 위 한 줄 프롬프트를 원에게 주고, 원이 직접 세션을 엽니다.
 - 같은 대화 맥락이 꼭 필요하면 `claude --resume <id> --fork-session`을 쓸 수 있습니다. 하지만 기본은 새 세션입니다. 넘길 맥락은 handoff 문서에 씁니다.
 
