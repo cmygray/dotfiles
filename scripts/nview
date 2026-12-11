@@ -41,8 +41,9 @@ ensure() {
   local anchor=()
   [ -n "${REX_BLOCK:-}" ] && anchor=(-b "$REX_BLOCK")
   local block
-  block=$(rex split "${anchor[@]}" --focus=false --ratio "${NVIEW_RATIO:-55}" -c "$PWD" -- \
-    nvim -n --listen "$SOCK" --cmd 'let g:startify_disable_at_vimenter=1')  # -n: 읽기 전용 뷰어라 swap 불필요(다른 nvim 과 swap 충돌 프롬프트 방지)
+  block=$(rex split "${anchor[@]}" --split "${NVIEW_SPLIT:-right}" --focus=false --ratio "${NVIEW_RATIO:-55}" -c "$PWD" -- \
+    nvim -n --listen "$SOCK" --cmd 'let g:startify_disable_at_vimenter=1' \
+      -c "lua dofile('$MOD').start_idle_close()")  # -n: 읽기 전용 뷰어라 swap 불필요(다른 nvim 과 swap 충돌 프롬프트 방지)
   rex block rename "$block" nview >/dev/null 2>&1 || true
   for _ in $(seq 1 30); do alive && return 0; sleep 0.2; done
   die "nvim 이 소켓을 열지 않았습니다: $SOCK"

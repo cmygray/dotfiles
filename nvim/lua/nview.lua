@@ -201,8 +201,29 @@ function M.clear()
 	return "clear 탭 " .. closed .. "개"
 end
 
+-- nview 팬은 아무도 닫지 않아 며칠씩 남으며 LSP 서버까지 붙잡아 메모리를 먹었다(2026-12-11).
+function M.start_idle_close()
+	local limit = (tonumber(vim.env.NVIEW_IDLE_MIN) or 120) * 60
+	local function touch()
+		vim.g.nview_last_used = os.time()
+	end
+	touch()
+	vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertEnter", "FocusGained", "CmdlineEnter" }, {
+		group = vim.api.nvim_create_augroup("nview_idle", { clear = true }),
+		callback = touch,
+	})
+	local timer = vim.uv.new_timer()
+	timer:start(60 * 1000, 60 * 1000, vim.schedule_wrap(function()
+		if os.time() - (vim.g.nview_last_used or os.time()) >= limit then
+			timer:stop()
+			vim.cmd("qa!")
+		end
+	end))
+end
+
 -- 진입점. 성공은 "ok ...", 실패는 "ERR ..." 문자열로 돌려준다(셸이 접두어로 판별).
 function M.run(cmd, argfile)
+	vim.g.nview_last_used = os.time()
 	local f = assert(io.open(argfile))
 	local args = vim.json.decode(f:read("*a"))
 	f:close()
