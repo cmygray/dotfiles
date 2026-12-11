@@ -56,10 +56,6 @@
           },
           {
             "type": "command",
-            "command": "sh -c '$HOME/dotfiles/claude/hooks/require-issue-link.sh'"
-          },
-          {
-            "type": "command",
             "command": "sh -c '$HOME/dotfiles/claude/hooks/ddb-readonly-gate.sh'"
           },
           {

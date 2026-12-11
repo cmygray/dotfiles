@@ -8,10 +8,6 @@
             "type": "command"
           },
           {
-            "command": "sh -c 'python3 \"$HOME/dotfiles/codex/hooks/claude_pre_tool_use_adapter.py\" \"$HOME/dotfiles/claude/hooks/require-issue-link.sh\"'",
-            "type": "command"
-          },
-          {
             "command": "sh -c 'python3 \"$HOME/dotfiles/codex/hooks/claude_pre_tool_use_adapter.py\" \"$HOME/dotfiles/claude/hooks/ddb-readonly-gate.sh\"'",
             "type": "command"
           },
