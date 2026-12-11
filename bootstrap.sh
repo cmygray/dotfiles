@@ -61,6 +61,14 @@ link claude/commands       "$HOME/.claude/commands"
 link claude/skills         "$HOME/.claude/skills"
 link claude/rules          "$HOME/.claude/rules"
 
+echo "Linking Pi settings..."
+mkdir -p "$HOME/.pi/agent/extensions" "$HOME/.pi/agent/skills"
+link pi/AGENTS.md                             "$HOME/.pi/agent/AGENTS.md"
+link agent-common/comment-guard/pi-extension.ts "$HOME/.pi/agent/extensions/comment-guard.ts"
+link pi/extensions/guardrails.ts              "$HOME/.pi/agent/extensions/guardrails.ts"
+link pi/extensions/rex-session.ts             "$HOME/.pi/agent/extensions/rex-session.ts"
+link pi/extensions/activities-cmd.ts          "$HOME/.pi/agent/extensions/activities-cmd.ts"
+
 # Git hooks (dotfiles repo) — 홈 절대경로 커밋 방지
 git -C "$DOTFILES" config core.hooksPath .githooks
 
