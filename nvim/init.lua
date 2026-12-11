@@ -52,7 +52,16 @@ end, {})
 
 -- Keymaps
 vim.keymap.set("v", "//", 'y/<C-R>"<CR>N')
-vim.keymap.set("i", "<C-c>", "<Esc>")
+local to_abc = vim.fn.stdpath("config") .. "/tools/to-abc"
+local function leave_insert_and_switch_to_abc()
+	if vim.fn.executable(to_abc) == 1 then
+		vim.fn.jobstart({ to_abc }, { detach = true })
+	end
+	return "<Esc>"
+end
+vim.keymap.set("i", "<C-c>", leave_insert_and_switch_to_abc, { expr = true })
+-- 한글 입력 상태에서는 Ctrl+c가 <C-ㅊ>로 들어온다
+vim.keymap.set("i", "<C-ㅊ>", leave_insert_and_switch_to_abc, { expr = true })
 vim.keymap.set("n", "Y", "y$")
 
 vim.keymap.set("", ",,", ":e $MYVIMRC<cr>")
