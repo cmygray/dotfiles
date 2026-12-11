@@ -44,4 +44,4 @@ keybindings:
         rex split --cwd {{.RepoPath}} -- gh issue edit {{.IssueNumber}} -R {{.RepoName}}
 
 repoPaths:
-  classtinginc/*: ~/Workspace/*
+  classtinginc/*: ~/src/*

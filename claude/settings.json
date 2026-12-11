@@ -103,7 +103,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/sh -c 'rex __internal session-start --agent claude 2>/dev/null || true'",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
             "timeout": 5
           }
         ]
@@ -137,7 +137,7 @@
     "notion@claude-plugins-official": true,
     "slack@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": false,
-    "aws-core@claude-plugins-official": true,
+    "aws-core@claude-plugins-official": false,
     "qa@superct": true,
     "common@superct": true,
     "context7@claude-plugins-official": false,
@@ -149,7 +149,9 @@
     "design@synced": false,
     "eval-glossary@won-mods": true,
     "pm@superct": true,
-    "terminal-browser@terminal-browser": true
+    "terminal-browser@terminal-browser": true,
+    "design@superct": true,
+    "eval@superct": true
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
@@ -208,7 +210,7 @@
   "theme": "auto",
   "editorMode": "vim",
   "verbose": false,
-  "autoCompactEnabled": false,
+  "autoCompactEnabled": true,
   "teammateMode": "auto",
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
